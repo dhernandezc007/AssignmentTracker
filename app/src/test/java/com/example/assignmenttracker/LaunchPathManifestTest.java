@@ -82,14 +82,49 @@ public class LaunchPathManifestTest {
         }
     }
 
+    /**
+     * Only Home's account button opens Login (and Login opens SignUp), and Home only shows that
+     * button when AUTH_ENABLED, which release turns off. Nothing else starts either screen.
+     */
     @Test
-    public void noUiPathStartsLoginOrSignUp() throws Exception {
-        for (File f : new File("src/main/java/com/example/assignmenttracker").listFiles((d, n) -> n.endsWith(".java"))) {
-            if (f.getName().equals("LoginActivity.java") || f.getName().equals("SignUpActivity.java")) continue;
+    public void onlyHomesGatedAccountButtonStartsLogin() throws Exception {
+        for (File f : javaFiles(new File("src/main/java/com/example/assignmenttracker"))) {
+            String name = f.getName();
+            if (name.equals("LoginActivity.java") || name.equals("SignUpActivity.java")) continue;
             String src = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            assertFalse(f.getName() + " references LoginActivity", src.contains("LoginActivity"));
-            assertFalse(f.getName() + " references SignUpActivity", src.contains("SignUpActivity"));
+            assertFalse(name + " references SignUpActivity", src.contains("SignUpActivity"));
+            if (name.equals("MainActivity.java")) {
+                assertTrue("Home's account button must be gated on AUTH_ENABLED",
+                        src.contains("if (BuildConfig.AUTH_ENABLED) {")
+                                && src.contains("binding.btnAccount.setVisibility(View.VISIBLE)"));
+            } else {
+                assertFalse(name + " references LoginActivity", src.contains("LoginActivity"));
+            }
         }
+    }
+
+    /** The demo account exists in debug only: release (via defaultConfig) has empty values. */
+    @Test
+    public void demoAccountIsDebugOnly() throws Exception {
+        String gradle = new String(Files.readAllBytes(new File("build.gradle.kts").toPath()), StandardCharsets.UTF_8);
+        Matcher defaults = Pattern.compile("defaultConfig\\s*\\{(.*?)buildTypes", Pattern.DOTALL).matcher(gradle);
+        assertTrue(defaults.find());
+        assertTrue(defaults.group(1).contains("buildConfigField(\"String\", \"DEMO_EMAIL\", \"\\\"\\\"\")"));
+        assertTrue(defaults.group(1).contains("buildConfigField(\"String\", \"DEMO_PASSWORD\", \"\\\"\\\"\")"));
+        Matcher release = Pattern.compile("release\\s*\\{(.*?)optimization", Pattern.DOTALL).matcher(gradle);
+        assertTrue(release.find());
+        assertFalse("release must not set a demo account", release.group(1).contains("DEMO_"));
+    }
+
+    private static List<File> javaFiles(File dir) {
+        List<File> out = new ArrayList<>();
+        File[] kids = dir.listFiles();
+        if (kids == null) return out;
+        for (File k : kids) {
+            if (k.isDirectory()) out.addAll(javaFiles(k));
+            else if (k.getName().endsWith(".java")) out.add(k);
+        }
+        return out;
     }
 
     private static List<Element> activities() throws Exception {

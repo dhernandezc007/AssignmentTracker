@@ -43,7 +43,8 @@ public class App extends Application {
     @NonNull
     public synchronized AssignmentRepository getAssignmentRepository() {
         if (repository == null) {
-            repository = new RoomAssignmentRepository(getDatabase().assignmentDao(), io());
+            AppDatabase db = getDatabase();
+            repository = new RoomAssignmentRepository(db.assignmentDao(), db.completionDao(), io());
         }
         return repository;
     }

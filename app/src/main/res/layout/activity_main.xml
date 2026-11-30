@@ -47,9 +47,26 @@
                     android:minHeight="@dimen/title_row_height"
                     android:paddingStart="@dimen/space_screen"
                     android:paddingEnd="@dimen/space_screen"
+                    android:maxLines="1"
                     android:text="@string/home_title"
                     android:textAppearance="@style/TextAppearance.AT.ScreenTitle"
+                    app:autoSizeMaxTextSize="24sp"
+                    app:autoSizeMinTextSize="18sp"
+                    app:autoSizeTextType="uniform"
                     tools:targetApi="28" />
+
+                <!-- Account (debug builds only for now): Log In, or who is logged in. Shown in code. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAccount"
+                    style="@style/Widget.Material3.Button.IconButton"
+                    android:layout_width="@dimen/touch_target"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_marginEnd="4dp"
+                    android:contentDescription="@string/account_log_in_cd"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_account"
+                    app:iconTint="?attr/colorOnBackground"
+                    tools:visibility="visible" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMilpa"

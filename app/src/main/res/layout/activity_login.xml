@@ -46,6 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:fontFamily="@font/nunito"
                 android:text="@string/login_title"
                 android:textColor="@color/mx_red"
                 android:textSize="32sp"
@@ -56,10 +57,31 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:fontFamily="@font/nunito"
                 android:gravity="center"
                 android:text="@string/login_subtitle"
                 android:textColor="?attr/colorOnBackground"
                 android:textSize="14sp" />
+
+            <!-- Debug builds only: the demo account to log in with. Shown in code. -->
+            <TextView
+                android:id="@+id/tvDemoHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_row_single"
+                android:fontFamily="@font/nunito_semibold"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp"
+                android:textColor="@color/mx_brown_muted"
+                android:textIsSelectable="true"
+                android:textSize="13sp"
+                android:visibility="gone"
+                tools:text="Demo account: estudiante@example.com · milpa123"
+                tools:visibility="visible" />
 
             <!-- Email -->
             <com.google.android.material.textfield.TextInputLayout
@@ -117,6 +139,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
                 android:layout_marginTop="8dp"
+                android:fontFamily="@font/nunito_semibold"
                 android:padding="4dp"
                 android:text="@string/login_forgot_password"
                 android:textColor="@color/mx_purple" />
@@ -155,6 +178,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
                     android:text="@string/login_no_account"
                     android:textColor="?attr/colorOnBackground" />
 
@@ -163,6 +187,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
+                    android:fontFamily="@font/nunito"
                     android:text="@string/login_sign_up_link"
                     android:textColor="?attr/colorSecondary"
                     android:textStyle="bold" />

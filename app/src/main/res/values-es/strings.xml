@@ -23,6 +23,17 @@
     <string name="login_no_account">¿No tienes cuenta?</string>
     <string name="login_sign_up_link">Regístrate</string>
     <string name="toast_password_reset_soon">Pronto podrás restablecer tu contraseña</string>
+    <string name="login_error_wrong">El correo o la contraseña no son correctos</string>
+    <string name="login_demo_hint">Cuenta de prueba: %1$s · %2$s</string>
+
+    <!-- Botón de cuenta en Inicio -->
+    <string name="account_log_in_cd">Iniciar sesión</string>
+    <string name="account_logged_in_cd">Cuenta, sesión iniciada como %1$s</string>
+    <string name="account_dialog_title">Sesión iniciada</string>
+    <string name="account_dialog_message">Iniciaste sesión como %1$s.</string>
+    <string name="account_log_out">Cerrar sesión</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">Aceptar</string>
 
     <!-- Sign up -->
     <string name="signup_title">¡Únete a la fiesta!</string>
@@ -30,6 +41,8 @@
     <string name="signup_button">Crear cuenta</string>
     <string name="signup_have_account">¿Ya tienes cuenta?</string>
     <string name="signup_log_in_link">Inicia sesión</string>
+    <string name="signup_coming_soon_title">Pronto podrás crear tu cuenta</string>
+    <string name="signup_coming_soon_body">Por ahora, inicia sesión con la cuenta de prueba.</string>
 
     <!-- Home -->
     <string name="home_title">Tareas</string>

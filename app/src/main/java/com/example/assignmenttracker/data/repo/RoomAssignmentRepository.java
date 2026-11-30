@@ -6,6 +6,7 @@ import androidx.lifecycle.LiveData;
 
 import com.example.assignmenttracker.data.AssignmentLimits;
 import com.example.assignmenttracker.data.dao.AssignmentDao;
+import com.example.assignmenttracker.data.dao.CompletionDao;
 import com.example.assignmenttracker.data.entity.Assignment;
 
 import java.util.List;
@@ -22,10 +23,13 @@ import java.util.concurrent.ExecutorService;
 public final class RoomAssignmentRepository implements AssignmentRepository {
 
     private final AssignmentDao dao;
+    private final CompletionDao completion;
     private final ExecutorService io;
 
-    public RoomAssignmentRepository(@NonNull AssignmentDao dao, @NonNull ExecutorService io) {
+    public RoomAssignmentRepository(@NonNull AssignmentDao dao, @NonNull CompletionDao completion,
+                                    @NonNull ExecutorService io) {
         this.dao = dao;
+        this.completion = completion;
         this.io = io;
     }
 
@@ -81,6 +85,22 @@ public final class RoomAssignmentRepository implements AssignmentRepository {
             return;
         }
         runOneRow(() -> dao.updateStatus(id, status, completedAt, updatedAt), done);
+    }
+
+    @Override
+    public void markDone(@NonNull String id, long at, @NonNull WriteCallback done) {
+        runOneRow(() -> completion.markDone(id, at), done);
+    }
+
+    @Override
+    public void undoMarkDone(@NonNull String id, @NonNull String openStatus, long since, long updatedAt,
+                             @NonNull WriteCallback done) {
+        String problem = checkStatus(openStatus, null);
+        if (problem != null) {
+            done.onComplete(new IllegalArgumentException(problem));
+            return;
+        }
+        runOneRow(() -> completion.undoMarkDone(id, openStatus, since, updatedAt), done);
     }
 
     @Override

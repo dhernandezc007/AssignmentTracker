@@ -1,6 +1,5 @@
 package com.example.assignmenttracker;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 
@@ -8,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
 import com.example.assignmenttracker.databinding.ActivitySignUpBinding;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class SignUpActivity extends AppCompatActivity {
 
@@ -17,7 +17,8 @@ public class SignUpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // SECURITY: placeholder, not authentication. See SEC-0-1.
-        // Off the launch path; release builds refuse to open it at all.
+        // Reached only from Log In (debug builds); release builds refuse to open it at all.
+        // Accounts can't be created yet: there is one hard-coded demo account.
         if (!BuildConfig.AUTH_ENABLED) {
             finish();
             return;
@@ -64,8 +65,13 @@ public class SignUpActivity extends AppCompatActivity {
         if (!valid) return;
 
         // SECURITY: placeholder, not authentication. See SEC-0-1.
-        // TODO: create the account (Firebase Auth, your API, Room DB, etc.)
-        startActivity(new Intent(this, MainActivity.class));
-        finishAffinity();
+        // TODO: create the account (Firebase Auth, your API, Room DB, etc.). Until then, say so
+        // and send them back to Log In with the demo account.
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.signup_coming_soon_title)
+                .setMessage(R.string.signup_coming_soon_body)
+                .setPositiveButton(R.string.action_ok, (d, w) -> finish())
+                .setOnCancelListener(d -> finish())
+                .show();
     }
 }

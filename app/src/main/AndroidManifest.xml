@@ -35,9 +35,10 @@
 
         <!--
             SECURITY: placeholder, not authentication. See SEC-0-1.
-            Login and SignUp are kept in source for Phase 2 but are off the launch path:
-            not exported, no intent-filter, and nothing in the UI starts them.
-            Release builds also finish() them on open (BuildConfig.AUTH_ENABLED = false).
+            Login checks one hard-coded demo account (debug builds only); SignUp can't create
+            accounts yet. Never on the launch path: not exported, no intent-filter. Only the
+            account button on Home opens Login, and only when BuildConfig.AUTH_ENABLED (debug).
+            Release builds hide that button and finish() both screens on open.
         -->
         <activity
             android:name=".LoginActivity"

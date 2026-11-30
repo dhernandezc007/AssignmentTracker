@@ -8,8 +8,11 @@ import com.example.assignmenttracker.data.entity.FarmPlot;
 
 import java.util.List;
 
-/** The milpa's door to its data: credits from finished assignments, and the planted plots. */
-public interface FarmRepository extends CompletionLedger {
+/**
+ * The milpa's door to its data: how many assignments have been credited, and the planted plots.
+ * Credits themselves are written with the mark done ({@link AssignmentRepository#markDone}).
+ */
+public interface FarmRepository {
 
     /** Called once when planting finishes, possibly on a background thread. */
     interface PlantCallback {

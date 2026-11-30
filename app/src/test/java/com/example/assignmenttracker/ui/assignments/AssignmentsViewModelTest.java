@@ -17,7 +17,6 @@ import androidx.lifecycle.Observer;
 
 import com.example.assignmenttracker.data.entity.Assignment;
 import com.example.assignmenttracker.data.repo.AssignmentRepository;
-import com.example.assignmenttracker.data.repo.CompletionLedger;
 import com.example.assignmenttracker.util.DueBucket;
 import com.example.assignmenttracker.util.DueDates;
 
@@ -45,8 +44,7 @@ public class AssignmentsViewModelTest {
 
     private long now = NOW;
     private final FakeRepo repo = new FakeRepo();
-    private final FakeLedger ledger = new FakeLedger();
-    private final AssignmentsViewModel vm = new AssignmentsViewModel(repo, ledger, () -> now, () -> TZ);
+    private final AssignmentsViewModel vm = new AssignmentsViewModel(repo, () -> now, () -> TZ);
 
     @Test
     public void homeItemsFollowTheRepository() {
@@ -106,20 +104,20 @@ public class AssignmentsViewModelTest {
         assertNull("used up", vm.getPendingUndo());
     }
 
-    /** Milpa: a mark done credits the farm, stamped with the completion time. */
+    /** Milpa: a mark done is one markDone (status and credit together), stamped with now. */
     @Test
     public void markDoneCreditsTheMilpa() {
         vm.setDone(Assignment.newTodo("a", "Quiz", 1L), true);
-        assertEquals(List.of("credit a@" + NOW), ledger.calls);
+        assertEquals(List.of("markDone a@" + NOW), repo.completionCalls);
     }
 
-    /** Milpa: Undo takes back exactly the credit that mark done created (earned at or after it). */
+    /** Milpa: Undo takes back exactly the credit that mark done created (since its time). */
     @Test
     public void undoOfMarkDoneTakesTheCreditBack() {
         vm.setDone(Assignment.newTodo("a", "Quiz", 1L), true);
         now = NOW + 2_000L;
         vm.undo(vm.getPendingUndo());
-        assertEquals(List.of("credit a@" + NOW, "uncredit a@" + NOW), ledger.calls);
+        assertEquals(List.of("markDone a@" + NOW, "undo a since " + NOW), repo.completionCalls);
     }
 
     /** Milpa: reopening and deleting keep the credit (the work was done); ignored taps add none. */
@@ -132,7 +130,7 @@ public class AssignmentsViewModelTest {
         vm.setDone(d, true);
         vm.delete(d);
         vm.undo(vm.getPendingUndo());
-        assertTrue(ledger.calls.isEmpty());
+        assertTrue(repo.completionCalls.isEmpty());
     }
 
     /** SEC-3-1: Undo after delete re-inserts the same entity, but updatedAt is now. */
@@ -303,25 +301,12 @@ public class AssignmentsViewModelTest {
         return l.get(l.size() - 1);
     }
 
-    static final class FakeLedger implements CompletionLedger {
-        final List<String> calls = new ArrayList<>();
-
-        @Override
-        public void credit(@NonNull String assignmentId, long at) {
-            calls.add("credit " + assignmentId + "@" + at);
-        }
-
-        @Override
-        public void uncredit(@NonNull String assignmentId, long since) {
-            calls.add("uncredit " + assignmentId + "@" + since);
-        }
-    }
-
     static final class FakeRepo implements AssignmentRepository {
         final MutableLiveData<List<Assignment>> data = new MutableLiveData<>();
         final List<List<Object>> statusWrites = new ArrayList<>();
         final List<String> deleted = new ArrayList<>();
         final List<Assignment> inserted = new ArrayList<>();
+        final List<String> completionCalls = new ArrayList<>();
         @Nullable Throwable fail;
 
         @NonNull
@@ -353,6 +338,22 @@ public class AssignmentsViewModelTest {
         public void updateStatus(@NonNull String id, @NonNull String status, @Nullable Long completedAt,
                                  long updatedAt, @NonNull WriteCallback done) {
             statusWrites.add(Arrays.asList(id, status, completedAt, updatedAt));
+            done.onComplete(fail);
+        }
+
+        /** Recorded as the status write it makes, too, so the status tests read the same. */
+        @Override
+        public void markDone(@NonNull String id, long at, @NonNull WriteCallback done) {
+            statusWrites.add(Arrays.asList(id, Assignment.STATUS_DONE, at, at));
+            completionCalls.add("markDone " + id + "@" + at);
+            done.onComplete(fail);
+        }
+
+        @Override
+        public void undoMarkDone(@NonNull String id, @NonNull String openStatus, long since, long updatedAt,
+                                 @NonNull WriteCallback done) {
+            statusWrites.add(Arrays.asList(id, openStatus, null, updatedAt));
+            completionCalls.add("undo " + id + " since " + since);
             done.onComplete(fail);
         }
 

@@ -1,26 +1,39 @@
 package com.example.assignmenttracker;
 
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 
+import com.example.assignmenttracker.auth.AuthSession;
+import com.example.assignmenttracker.auth.DemoAccount;
 import com.example.assignmenttracker.databinding.ActivityLoginBinding;
 
+/**
+ * Optional Log In, opened from the account button on Home (debug builds only for now).
+ * On success it saves the session and goes back to Home; the app works the same logged out.
+ */
 public class LoginActivity extends AppCompatActivity {
 
     private ActivityLoginBinding binding;
+
+    @NonNull
+    public static Intent newIntent(@NonNull Context context) {
+        return new Intent(context, LoginActivity.class);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // SECURITY: placeholder, not authentication. See SEC-0-1.
-        // Off the launch path; release builds refuse to open it at all.
+        // Checks one hard-coded demo account (debug builds only); release builds refuse to open it.
         if (!BuildConfig.AUTH_ENABLED) {
             finish();
             return;
@@ -29,6 +42,11 @@ public class LoginActivity extends AppCompatActivity {
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         SystemBarInsets.apply(binding.getRoot());
+
+        if (DemoAccount.isAvailable()) {
+            binding.tvDemoHint.setText(getString(R.string.login_demo_hint, DemoAccount.email(), DemoAccount.password()));
+            binding.tvDemoHint.setVisibility(View.VISIBLE);
+        }
 
         binding.btnLogin.setOnClickListener(v -> attemptLogin());
 
@@ -40,8 +58,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void attemptLogin() {
-        String email = binding.etEmail.getText().toString().trim();
-        String password = binding.etPassword.getText().toString();
+        String email = binding.etEmail.getText() == null ? "" : binding.etEmail.getText().toString().trim();
+        String password = binding.etPassword.getText() == null ? "" : binding.etPassword.getText().toString();
 
         // Clear old errors
         binding.tilEmail.setError(null);
@@ -70,32 +88,18 @@ public class LoginActivity extends AppCompatActivity {
         performLogin(email, password);
     }
 
-    private void performLogin(String email, String password) {
-        setLoading(true);
-
+    private void performLogin(@NonNull String email, @NonNull String password) {
         // SECURITY: placeholder, not authentication. See SEC-0-1.
         // TODO: replace with real authentication (Firebase Auth, your API, etc.)
-        // Example with Firebase:
-        // FirebaseAuth.getInstance().signInWithEmailAndPassword(email, password)
-        //     .addOnCompleteListener(task -> {
-        //         setLoading(false);
-        //         if (task.isSuccessful()) goToMain();
-        //         else Toast.makeText(this, task.getException().getMessage(), Toast.LENGTH_LONG).show();
-        //     });
-
-        binding.getRoot().postDelayed(() -> {
-            setLoading(false);
-            goToMain();
-        }, 1000); // fake delay for now
-    }
-
-    private void setLoading(boolean loading) {
-        binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
-        binding.btnLogin.setEnabled(!loading);
-    }
-
-    private void goToMain() {
-        startActivity(new Intent(this, MainActivity.class));
-        finish();
+        if (!DemoAccount.matches(email, password)) {
+            // One message for both fields, so it doesn't reveal which part was wrong.
+            binding.tilPassword.setError(getString(R.string.login_error_wrong));
+            binding.etPassword.setText(null);
+            binding.etPassword.requestFocus();
+            return;
+        }
+        new AuthSession(this).logIn(DemoAccount.email());
+        setResult(RESULT_OK);
+        finish(); // back to Home, which shows the account as logged in
     }
 }

@@ -25,6 +25,10 @@ android {
         // SEC-0-1: Login/SignUp are placeholders, not authentication. They are off the
         // launch path in every build, and in release they also refuse to open.
         buildConfigField("boolean", "AUTH_ENABLED", "false")
+        // The one hard-coded demo account (SEC-0-1). Empty here, so release builds don't
+        // contain it; set in debug only, until real sign-in replaces it.
+        buildConfigField("String", "DEMO_EMAIL", "\"\"")
+        buildConfigField("String", "DEMO_PASSWORD", "\"\"")
 
         // Room writes the schema JSON here; it is committed (architecture §3.2).
         javaCompileOptions {
@@ -36,9 +40,11 @@ android {
 
     buildTypes {
         debug {
-            // Kept on in debug only so the parked screens can still be opened by tests
-            // (SystemBarInsetsImeTest). Nothing in the UI starts them.
+            // Debug only: Home shows the account button, and Log In accepts the demo account
+            // below. Release keeps both off (AUTH_ENABLED = false, no demo account).
             buildConfigField("boolean", "AUTH_ENABLED", "true")
+            buildConfigField("String", "DEMO_EMAIL", "\"estudiante@example.com\"")
+            buildConfigField("String", "DEMO_PASSWORD", "\"milpa123\"")
         }
         release {
             buildConfigField("boolean", "AUTH_ENABLED", "false")

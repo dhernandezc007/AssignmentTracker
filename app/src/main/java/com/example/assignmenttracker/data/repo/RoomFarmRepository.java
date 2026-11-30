@@ -5,7 +5,6 @@ import androidx.lifecycle.LiveData;
 
 import com.example.assignmenttracker.data.Crop;
 import com.example.assignmenttracker.data.dao.FarmDao;
-import com.example.assignmenttracker.data.entity.FarmCredit;
 import com.example.assignmenttracker.data.entity.FarmPlot;
 
 import java.util.List;
@@ -33,28 +32,6 @@ public final class RoomFarmRepository implements FarmRepository {
     @Override
     public LiveData<List<FarmPlot>> observePlots() {
         return dao.observePlots();
-    }
-
-    @Override
-    public void credit(@NonNull String assignmentId, long at) {
-        io.execute(() -> {
-            try {
-                dao.insertCredit(FarmCredit.of(assignmentId, at));
-            } catch (RuntimeException ignored) {
-                // Farm progress is a bonus; the assignment write is what matters.
-            }
-        });
-    }
-
-    @Override
-    public void uncredit(@NonNull String assignmentId, long since) {
-        io.execute(() -> {
-            try {
-                dao.deleteCreditSince(assignmentId, since);
-            } catch (RuntimeException ignored) {
-                // As above.
-            }
-        });
     }
 
     @Override

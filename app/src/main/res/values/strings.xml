@@ -28,6 +28,18 @@
     <string name="login_no_account">Don\'t have an account?</string>
     <string name="login_sign_up_link">Sign Up</string>
     <string name="toast_password_reset_soon">Password reset coming soon</string>
+    <string name="login_error_wrong">Email or password is incorrect</string>
+    <!-- Debug builds only: the hard-coded demo account. %1$s email, %2$s password. -->
+    <string name="login_demo_hint">Demo account: %1$s · %2$s</string>
+
+    <!-- Account button on Home (debug builds only for now) -->
+    <string name="account_log_in_cd">Log in</string>
+    <string name="account_logged_in_cd">Account, logged in as %1$s</string>
+    <string name="account_dialog_title">Logged in</string>
+    <string name="account_dialog_message">You\'re logged in as %1$s.</string>
+    <string name="account_log_out">Log out</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
 
     <!-- Sign up -->
     <string name="signup_title">Join the Fiesta!</string>
@@ -35,6 +47,8 @@
     <string name="signup_button">Sign Up</string>
     <string name="signup_have_account">Already have an account?</string>
     <string name="signup_log_in_link">Log In</string>
+    <string name="signup_coming_soon_title">New accounts are coming soon</string>
+    <string name="signup_coming_soon_body">For now, log in with the demo account.</string>
 
     <!-- Home (design.md §11.1) -->
     <string name="home_title">Assignments</string>

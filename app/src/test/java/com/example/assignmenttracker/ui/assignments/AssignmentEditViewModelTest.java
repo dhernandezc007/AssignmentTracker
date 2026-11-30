@@ -260,6 +260,17 @@ public class AssignmentEditViewModelTest {
         }
 
         @Override
+        public void markDone(@NonNull String id, long at, @NonNull WriteCallback done) {
+            throw new AssertionError("the edit screen never marks done");
+        }
+
+        @Override
+        public void undoMarkDone(@NonNull String id, @NonNull String openStatus, long since, long updatedAt,
+                                 @NonNull WriteCallback done) {
+            throw new AssertionError("the edit screen never marks done");
+        }
+
+        @Override
         public void delete(@NonNull String id, @NonNull WriteCallback done) {
             throw new AssertionError("the edit screen never deletes");
         }

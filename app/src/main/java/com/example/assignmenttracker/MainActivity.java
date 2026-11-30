@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.assignmenttracker.auth.AccountViewModel;
 import com.example.assignmenttracker.data.entity.Assignment;
 import com.example.assignmenttracker.databinding.ActivityMainBinding;
 import com.example.assignmenttracker.ui.assignments.AssignmentEditActivity;
@@ -25,17 +26,22 @@ import com.example.assignmenttracker.ui.assignments.AssignmentsViewModel;
 import com.example.assignmenttracker.ui.assignments.HomeItems;
 import com.example.assignmenttracker.ui.assignments.PendingUndo;
 import com.example.assignmenttracker.ui.assignments.SwipeToDeleteCallback;
+import com.example.assignmenttracker.ui.buddy.BuddyViewModel;
 import com.example.assignmenttracker.ui.buddy.StudyBuddyController;
 import com.example.assignmenttracker.ui.farm.FarmActivity;
 import com.example.assignmenttracker.ui.farm.FarmState;
 import com.example.assignmenttracker.ui.farm.FarmViewModel;
 import com.example.assignmenttracker.util.DueDates;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.BaseTransientBottomBar;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.TimeZone;
 
-/** Home: the bucketed assignment list (design.md §2, §3). The app's only launcher. */
+/**
+ * Home: the bucketed assignment list (design.md §2, §3). The app's only launcher. State lives in
+ * the ViewModels (list and Undo, milpa, study buddy, account); this screen wires views to them.
+ */
 public class MainActivity extends AppCompatActivity {
 
     /** Re-bucket a moment after local midnight, so "Due tomorrow" becomes "Due today". */
@@ -44,9 +50,9 @@ public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private AssignmentsViewModel viewModel;
     private AssignmentListAdapter adapter;
+    private BuddyViewModel buddyModel;
     private StudyBuddyController buddy;
-    /** Milpa seeds waiting last time; -1 before the first load (so launch never "earns" one). */
-    private int shownSeeds = -1;
+    private AccountViewModel account;
     @Nullable private Snackbar snackbar;
     private boolean openingEditor;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -69,13 +75,14 @@ public class MainActivity extends AppCompatActivity {
 
         App app = (App) getApplication();
         AssignmentsViewModel vm = new ViewModelProvider(this,
-                AssignmentsViewModel.factory(app.getAssignmentRepository(), app.getFarmRepository()))
-                .get(AssignmentsViewModel.class);
+                AssignmentsViewModel.factory(app.getAssignmentRepository())).get(AssignmentsViewModel.class);
         FarmViewModel farm = new ViewModelProvider(this, FarmViewModel.factory(app.getFarmRepository()))
                 .get(FarmViewModel.class);
+        buddyModel = new ViewModelProvider(this, BuddyViewModel.factory(this)).get(BuddyViewModel.class);
+        account = new ViewModelProvider(this, AccountViewModel.factory(this)).get(AccountViewModel.class);
 
         viewModel = vm;
-        buddy = new StudyBuddyController(binding.buddyAvatar, binding.buddyBubble);
+        buddy = new StudyBuddyController(binding.buddyAvatar, binding.buddyBubble, this, buddyModel);
         AssignmentListAdapter.Listener listener = new AssignmentListAdapter.Listener() {
             @Override
             public void onRowClick(@NonNull Assignment a) {
@@ -111,7 +118,7 @@ public class MainActivity extends AppCompatActivity {
             // first load, an expand or a removal doesn't move the list (what's due next stays first).
             int target = HomeItems.scrollTargetForNewOpenRow(adapter.getCurrentList(), items);
             adapter.submitList(items, target < 0 ? null : () -> binding.list.scrollToPosition(target));
-            buddy.onHomeItems(items);
+            buddyModel.onHomeItems(items);
         });
         vm.getWriteFailed().observe(this, failed -> {
             if (!Boolean.TRUE.equals(failed)) return;
@@ -134,7 +141,17 @@ public class MainActivity extends AppCompatActivity {
 
         // Milpa: the button shows seeds waiting; a newly earned seed gets its own buddy line.
         binding.btnMilpa.setOnClickListener(v -> openMilpa());
-        farm.getState().observe(this, this::renderMilpa);
+        farm.getState().observe(this, s -> {
+            renderMilpa(s);
+            buddyModel.onSeeds(s.seeds);
+        });
+
+        // Optional account (SEC-0-1: debug builds only, one hard-coded demo account for now).
+        if (BuildConfig.AUTH_ENABLED) {
+            binding.btnAccount.setVisibility(View.VISIBLE);
+            binding.btnAccount.setOnClickListener(v -> onAccountClick());
+            account.getEmail().observe(this, this::renderAccount);
+        }
 
         // design.md §6: shrink on scroll down past 16dp, extend on scroll up.
         int threshold = getResources().getDimensionPixelSize(R.dimen.fab_scroll_threshold);
@@ -158,6 +175,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         openingEditor = false;
+        account.refresh(); // may have just logged in
         // The day may have changed while Home was in the background.
         viewModel.refresh();
         scheduleMidnightTick();
@@ -195,7 +213,7 @@ public class MainActivity extends AppCompatActivity {
     private void toggleDone(@NonNull Assignment a, boolean done) {
         if (!viewModel.setDone(a, done) || !done) return;
         binding.confetti.celebrate();
-        buddy.celebrate();
+        buddyModel.celebrate();
         PendingUndo p = viewModel.getPendingUndo();
         if (p != null) showUndo(p, AssignmentsViewModel.UNDO_MS);
     }
@@ -248,8 +266,30 @@ public class MainActivity extends AppCompatActivity {
             binding.btnMilpa.setText(R.string.farm_open);
             binding.btnMilpa.setContentDescription(getString(R.string.farm_open_cd));
         }
-        if (shownSeeds >= 0 && s.seeds > shownSeeds) buddy.announceSeed();
-        shownSeeds = s.seeds;
+    }
+
+    /** Logged out: the outline person, "Log in". Logged in: the filled one, and who. */
+    private void renderAccount(@Nullable String email) {
+        binding.btnAccount.setIconResource(email != null ? R.drawable.ic_account_filled : R.drawable.ic_account);
+        binding.btnAccount.setContentDescription(email != null
+                ? getString(R.string.account_logged_in_cd, email) : getString(R.string.account_log_in_cd));
+    }
+
+    /** Logged out: open Log In. Logged in: show who, with Log out. */
+    private void onAccountClick() {
+        String email = account.getEmail().getValue();
+        if (email == null) {
+            if (openingEditor) return;
+            openingEditor = true;
+            startActivity(LoginActivity.newIntent(this));
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.account_dialog_title)
+                .setMessage(getString(R.string.account_dialog_message, email))
+                .setPositiveButton(R.string.account_log_out, (d, w) -> account.logOut())
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
     }
 
     /** Opens the milpa. Shares the editor's one-screen-at-a-time guard. */

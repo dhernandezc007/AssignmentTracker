@@ -44,6 +44,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:fontFamily="@font/nunito"
                 android:text="@string/signup_title"
                 android:textColor="@color/mx_red"
                 android:textSize="28sp"
@@ -53,6 +54,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:fontFamily="@font/nunito"
                 android:gravity="center"
                 android:text="@string/signup_subtitle"
                 android:textColor="?attr/colorOnBackground"
@@ -176,6 +178,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/nunito"
                     android:text="@string/signup_have_account"
                     android:textColor="?attr/colorOnBackground" />
 
@@ -184,6 +187,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
+                    android:fontFamily="@font/nunito"
                     android:text="@string/signup_log_in_link"
                     android:textColor="@color/mx_pink_deep"
                     android:textStyle="bold" />

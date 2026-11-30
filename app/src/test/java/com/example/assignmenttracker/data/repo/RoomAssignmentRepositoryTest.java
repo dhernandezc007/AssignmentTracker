@@ -11,6 +11,7 @@ import androidx.lifecycle.LiveData;
 
 import com.example.assignmenttracker.data.AssignmentLimits;
 import com.example.assignmenttracker.data.dao.AssignmentDao;
+import com.example.assignmenttracker.data.dao.CompletionDao;
 import com.example.assignmenttracker.data.entity.Assignment;
 import com.example.assignmenttracker.ui.assignments.AssignmentEditViewModel;
 import com.example.assignmenttracker.ui.assignments.TitleValidator;
@@ -27,12 +28,49 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * SEC-2-1: the repository is the app's only door to the data, so it enforces the field caps
  * itself (title 200, course 60, notes 2000; title not blank). Slice 3: status writes and
- * single-row delete.
+ * single-row delete. Milpa: mark done and its Undo go through {@link CompletionDao} (one transaction).
  */
 public class RoomAssignmentRepositoryTest {
 
     private final FakeDao dao = new FakeDao();
-    private final RoomAssignmentRepository repo = new RoomAssignmentRepository(dao, new InlineExecutor());
+    private final FakeCompletionDao completion = new FakeCompletionDao();
+    private final RoomAssignmentRepository repo =
+            new RoomAssignmentRepository(dao, completion, new InlineExecutor());
+
+    // ---- Milpa: mark done and its Undo, each one transaction ----
+
+    @Test
+    public void markDoneGoesThroughTheCompletionTransaction() {
+        AtomicReference<Throwable> err = new AtomicReference<>(new Throwable("not called"));
+        repo.markDone("a", 5L, err::set);
+        assertNull(err.get());
+        assertEquals(List.of("markDone a@5"), completion.calls);
+        assertTrue("no separate status write", dao.statusWrites.isEmpty());
+    }
+
+    @Test
+    public void markDoneOfAMissingRowIsAnError() {
+        completion.rows = 0;
+        AtomicReference<Throwable> err = new AtomicReference<>();
+        repo.markDone("gone", 5L, err::set);
+        assertNotNull(err.get());
+    }
+
+    @Test
+    public void undoMarkDoneGoesThroughTheCompletionTransaction() {
+        AtomicReference<Throwable> err = new AtomicReference<>(new Throwable("not called"));
+        repo.undoMarkDone("a", Assignment.STATUS_TODO, 5L, 9L, err::set);
+        assertNull(err.get());
+        assertEquals(List.of("undo a TODO since 5 at 9"), completion.calls);
+    }
+
+    @Test
+    public void undoMarkDoneToADoneStatusIsRefused() {
+        AtomicReference<Throwable> err = new AtomicReference<>();
+        repo.undoMarkDone("a", Assignment.STATUS_DONE, 5L, 9L, err::set);
+        assertTrue(err.get() instanceof IllegalArgumentException);
+        assertTrue(completion.calls.isEmpty());
+    }
 
     // ---- SEC-2-1: one shared set of caps ----
 
@@ -186,6 +224,44 @@ public class RoomAssignmentRepositoryTest {
         StringBuilder sb = new StringBuilder(n);
         for (int i = 0; i < n; i++) sb.append('a');
         return sb.toString();
+    }
+
+    /** Records the two transactions; the single-table pieces are never called directly. */
+    static final class FakeCompletionDao extends CompletionDao {
+        final List<String> calls = new ArrayList<>();
+        int rows = 1;
+
+        @Override
+        public int markDone(String id, long at) {
+            calls.add("markDone " + id + "@" + at);
+            return rows;
+        }
+
+        @Override
+        public int undoMarkDone(String id, String openStatus, long since, long updatedAt) {
+            calls.add("undo " + id + " " + openStatus + " since " + since + " at " + updatedAt);
+            return rows;
+        }
+
+        @Override
+        protected int setDone(String id, long at) {
+            throw new AssertionError();
+        }
+
+        @Override
+        protected int reopen(String id, String openStatus, long updatedAt) {
+            throw new AssertionError();
+        }
+
+        @Override
+        protected void insertCredit(com.example.assignmenttracker.data.entity.FarmCredit credit) {
+            throw new AssertionError();
+        }
+
+        @Override
+        protected int deleteCreditSince(String id, long since) {
+            throw new AssertionError();
+        }
     }
 
     static final class FakeDao implements AssignmentDao {

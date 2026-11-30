@@ -10,6 +10,7 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.assignmenttracker.data.dao.AssignmentDao;
+import com.example.assignmenttracker.data.dao.CompletionDao;
 import com.example.assignmenttracker.data.dao.FarmDao;
 import com.example.assignmenttracker.data.entity.Assignment;
 import com.example.assignmenttracker.data.entity.FarmCredit;
@@ -48,6 +49,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract AssignmentDao assignmentDao();
 
     public abstract FarmDao farmDao();
+
+    public abstract CompletionDao completionDao();
 
     /**
      * Builds the on-disk database. The journal is TRUNCATE rather than WAL, so all data

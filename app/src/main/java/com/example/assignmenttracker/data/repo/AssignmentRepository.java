@@ -47,6 +47,20 @@ public interface AssignmentRepository {
                       long updatedAt, @NonNull WriteCallback done);
 
     /**
+     * Marks done at {@code at} (completedAt and updatedAt) and credits the milpa, in one
+     * transaction. Reports an error if the id doesn't exist.
+     */
+    void markDone(@NonNull String id, long at, @NonNull WriteCallback done);
+
+    /**
+     * Undo of the mark done made at {@code since}: back to {@code openStatus} with completedAt
+     * cleared and updatedAt = {@code updatedAt}, and the milpa credit that mark done created
+     * taken back, in one transaction.
+     */
+    void undoMarkDone(@NonNull String id, @NonNull String openStatus, long since, long updatedAt,
+                      @NonNull WriteCallback done);
+
+    /**
      * Deletes one assignment. Undo is {@link #insert} of the entity the caller kept.
      * Reports an error if the id doesn't exist.
      */
